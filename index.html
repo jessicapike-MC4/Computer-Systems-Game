@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Computer Systems Challenge</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#111827; --card:#1f2937; --text:#f8fafc;
+    --muted:#cbd5e1; --good:#22c55e; --bad:#ef4444; --accent:#38bdf8; --gold:#facc15;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#0f172a,#1e293b);
+    color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+  }
+  .app{width:min(960px,100%);background:rgba(17,24,39,.96);border-radius:22px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  h1,h2,h3{margin-top:0}
+  .topbar{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .pill{background:#0b1220;border:1px solid #334155;padding:9px 13px;border-radius:999px;font-weight:700}
+  .accent{color:var(--accent)} .gold{color:var(--gold)}
+  .panel{background:var(--panel);border:1px solid #334155;border-radius:18px;padding:20px}
+  .question{font-size:1.25rem;line-height:1.45;margin-bottom:16px}
+  .answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  button{
+    border:none;border-radius:14px;padding:14px 16px;font-size:1rem;font-weight:700;cursor:pointer;
+    transition:.18s transform,.18s opacity,.18s background;
+  }
+  button:hover{transform:translateY(-1px)}
+  .answer{background:var(--card);color:var(--text);border:1px solid #475569}
+  .answer:hover{background:#273449}
+  .primary{background:var(--accent);color:#062033}
+  .secondary{background:#334155;color:white}
+  .hidden{display:none}
+  .feedback{margin-top:16px;padding:12px 14px;border-radius:12px;font-weight:700}
+  .good{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.55);color:#bbf7d0}
+  .bad{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.55);color:#fecaca}
+  .progress{height:10px;background:#0b1220;border-radius:99px;overflow:hidden;margin:10px 0 20px}
+  .bar{height:100%;background:var(--accent);width:0%}
+  .start ul{color:var(--muted);line-height:1.7}
+  .bigscore{font-size:3.2rem;font-weight:900;color:var(--gold);margin:10px 0}
+  .namebox{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+  input{flex:1;min-width:220px;background:#0b1220;border:1px solid #475569;color:white;border-radius:12px;padding:13px;font-size:1rem}
+  .small{color:var(--muted);font-size:.95rem}
+  @media(max-width:650px){.answers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="startScreen" class="start">
+    <h1>💻 Computer Systems Challenge</h1>
+    <p class="question">Can you master the four jobs of a computer?</p>
+    <div class="panel">
+      <h3>How to Play</h3>
+      <ul>
+        <li>Answer questions about <b>Input, Processing, Storage, and Output</b>.</li>
+        <li>Correct answers earn points and build your streak.</li>
+        <li>Wrong answers cost a life.</li>
+        <li>You have <b>3 lives</b>.</li>
+        <li>Finish all rounds to face the Final Boss.</li>
+      </ul>
+      <div class="namebox">
+        <input id="studentName" placeholder="Enter your name" />
+        <button class="primary" onclick="startGame()">Start Game</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameScreen" class="hidden">
+    <div class="topbar">
+      <div>
+        <h2 id="roundTitle">Round 1</h2>
+        <div id="roundSubtitle" class="small"></div>
+      </div>
+      <div class="stats">
+        <div class="pill">Score: <span id="score" class="gold">0</span></div>
+        <div class="pill">Streak: <span id="streak" class="accent">0</span></div>
+        <div class="pill">Lives: <span id="lives">❤️❤️❤️</span></div>
+      </div>
+    </div>
+    <div class="progress"><div id="progressBar" class="bar"></div></div>
+
+    <div class="panel">
+      <div id="questionText" class="question"></div>
+      <div id="answers" class="answers"></div>
+      <div id="feedback" class="feedback hidden"></div>
+      <div style="margin-top:16px">
+        <button id="nextBtn" class="primary hidden" onclick="nextQuestion()">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="endScreen" class="hidden">
+    <h1>🏁 Computer Systems Challenge Complete!</h1>
+    <div class="panel" style="text-align:center">
+      <div id="endName" class="question"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0">
+        <div class="pill" style="border-radius:14px;padding:16px">Score<br><span id="finalScore" class="gold" style="font-size:1.7rem">0</span></div>
+        <div class="pill" style="border-radius:14px;padding:16px">Correct<br><span id="finalCorrect" class="accent" style="font-size:1.7rem">0/0</span></div>
+        <div class="pill" style="border-radius:14px;padding:16px">Accuracy<br><span id="finalAccuracy" class="accent" style="font-size:1.7rem">0%</span></div>
+      </div>
+      <div id="finalMessage" class="question"></div>
+      <div class="feedback good" style="margin:18px auto;max-width:680px">
+        📸 Take a screenshot of this entire completion screen and submit it in Google Classroom.
+      </div>
+      <p class="small">Make sure your name, score, correct answers, and accuracy are visible in the screenshot.</p>
+      <button class="primary" onclick="location.reload()">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // Round 1
+  {round:1, subtitle:"Sort the computer parts", q:"Keyboard", a:"Input", opts:["Input","Processing","Storage","Output"], exp:"A keyboard sends information into the computer."},
+  {round:1, subtitle:"Sort the computer parts", q:"Monitor", a:"Output", opts:["Input","Processing","Storage","Output"], exp:"A monitor displays information from the computer."},
+  {round:1, subtitle:"Sort the computer parts", q:"CPU / Processor", a:"Processing", opts:["Input","Processing","Storage","Output"], exp:"The CPU carries out instructions and calculations."},
+  {round:1, subtitle:"Sort the computer parts", q:"SSD", a:"Storage", opts:["Input","Processing","Storage","Output"], exp:"An SSD saves files and programs for later use."},
+  {round:1, subtitle:"Sort the computer parts", q:"Microphone", a:"Input", opts:["Input","Processing","Storage","Output"], exp:"A microphone sends sound into the computer."},
+  {round:1, subtitle:"Sort the computer parts", q:"Speakers", a:"Output", opts:["Input","Processing","Storage","Output"], exp:"Speakers send sound out to the user."},
+
+  // Round 2
+  {round:2, subtitle:"What is happening?", q:"You type your password into a Chromebook.", a:"Input", opts:["Input","Processing","Storage","Output"], exp:"Typing sends information into the computer."},
+  {round:2, subtitle:"What is happening?", q:"Your laptop saves a photo so you can open it tomorrow.", a:"Storage", opts:["Input","Processing","Storage","Output"], exp:"Saving information for later is storage."},
+  {round:2, subtitle:"What is happening?", q:"Your computer calculates 4,592 × 237.", a:"Processing", opts:["Input","Processing","Storage","Output"], exp:"The computer is performing a calculation."},
+  {round:2, subtitle:"What is happening?", q:"A video appears on your screen.", a:"Output", opts:["Input","Processing","Storage","Output"], exp:"The screen is displaying information to you."},
+  {round:2, subtitle:"What is happening?", q:"You speak to a voice assistant.", a:"Input", opts:["Input","Processing","Storage","Output"], exp:"Your voice is information entering the device."},
+  {round:2, subtitle:"What is happening?", q:"A printer produces a paper copy of your assignment.", a:"Output", opts:["Input","Processing","Storage","Output"], exp:"The printer sends information out in a physical form."},
+
+  // Round 3
+  {round:3, subtitle:"Follow the data", q:"You click the mouse to open a game. What is the mouse click?", a:"Input", opts:["Input","Processing","Storage","Output"], exp:"The click is information sent into the computer."},
+  {round:3, subtitle:"Follow the data", q:"The game checks the rules and decides what happens after your click. What is this?", a:"Processing", opts:["Input","Processing","Storage","Output"], exp:"The computer is using instructions to decide what happens."},
+  {round:3, subtitle:"Follow the data", q:"The game remembers your high score after you close it. What is this?", a:"Storage", opts:["Input","Processing","Storage","Output"], exp:"Keeping the score for later requires storage."},
+  {round:3, subtitle:"Follow the data", q:"Your new score appears on the screen. What is this?", a:"Output", opts:["Input","Processing","Storage","Output"], exp:"The screen is displaying information to you."},
+
+  // Final Boss
+  {round:4, subtitle:"FINAL BOSS 👾", q:"A touchscreen can be both input and output. Why?", a:"It displays information and also detects your touch.", opts:[
+    "It stores files and runs calculations.",
+    "It displays information and also detects your touch.",
+    "It only works when connected to a printer.",
+    "It is actually a type of CPU."
+  ], exp:"A touchscreen shows information (output) and senses taps/swipes (input)."},
+  {round:4, subtitle:"FINAL BOSS 👾", q:"You take a photo with a phone. Which sequence makes the most sense?", a:"Input → Processing → Storage → Output", opts:[
+    "Output → Storage → Input → Processing",
+    "Input → Processing → Storage → Output",
+    "Storage → Output → Processing → Input",
+    "Processing → Input → Output → Storage"
+  ], exp:"The camera captures input, the phone processes it, stores the image, then displays it."},
+  {round:4, subtitle:"FINAL BOSS 👾", q:"Which statement is TRUE?", a:"A device can sometimes be both input and output.", opts:[
+    "Every device can only perform one job.",
+    "Storage and processing mean the same thing.",
+    "A device can sometimes be both input and output.",
+    "Output always means printing on paper."
+  ], exp:"Some devices, like touchscreens and headsets, can perform more than one role."}
+];
+
+let idx=0, score=0, streak=0, lives=3, answered=false, name="", correctCount=0;
+
+function startGame(){
+  name = document.getElementById("studentName").value.trim();
+  if(!name){
+    alert("Please enter your first and last name before starting.");
+    document.getElementById("studentName").focus();
+    return;
+  }
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("gameScreen").classList.remove("hidden");
+  showQuestion();
+}
+
+function showQuestion(){
+  answered=false;
+  const item = questions[idx];
+  document.getElementById("roundTitle").textContent = item.round===4 ? "Final Boss" : `Round ${item.round}`;
+  document.getElementById("roundSubtitle").textContent = item.subtitle;
+  document.getElementById("questionText").textContent = item.q;
+  document.getElementById("feedback").classList.add("hidden");
+  document.getElementById("nextBtn").classList.add("hidden");
+
+  const area=document.getElementById("answers");
+  area.innerHTML="";
+  item.opts.forEach(opt=>{
+    const b=document.createElement("button");
+    b.className="answer";
+    b.textContent=opt;
+    b.onclick=()=>choose(opt,b);
+    area.appendChild(b);
+  });
+
+  document.getElementById("progressBar").style.width = `${(idx/questions.length)*100}%`;
+  updateStats();
+}
+
+function choose(opt, btn){
+  if(answered) return;
+  answered=true;
+  const item=questions[idx];
+  const feedback=document.getElementById("feedback");
+  const buttons=[...document.querySelectorAll(".answer")];
+
+  if(opt===item.a){
+    correctCount++;
+    streak++;
+    const bonus = Math.min(streak*10,50);
+    score += 100 + bonus;
+    btn.style.background="#14532d";
+    feedback.className="feedback good";
+    feedback.textContent=`✅ Correct! +${100+bonus} points. ${item.exp}`;
+  } else {
+    streak=0;
+    lives--;
+    btn.style.background="#7f1d1d";
+    buttons.forEach(b=>{ if(b.textContent===item.a) b.style.background="#14532d"; });
+    feedback.className="feedback bad";
+    feedback.textContent=`❌ Not quite. ${item.exp}`;
+  }
+  feedback.classList.remove("hidden");
+  document.getElementById("nextBtn").classList.remove("hidden");
+  updateStats();
+}
+
+function nextQuestion(){
+  if(lives<=0){ endGame(false); return; }
+  idx++;
+  if(idx>=questions.length){ endGame(true); return; }
+  showQuestion();
+}
+
+function updateStats(){
+  document.getElementById("score").textContent=score;
+  document.getElementById("streak").textContent=streak;
+  document.getElementById("lives").textContent="❤️".repeat(lives)+"🖤".repeat(3-lives);
+}
+
+function endGame(completed){
+  document.getElementById("gameScreen").classList.add("hidden");
+  document.getElementById("endScreen").classList.remove("hidden");
+  document.getElementById("endName").textContent=`${name}, ${completed ? "you finished the challenge!" : "you ran out of lives."}`;
+  document.getElementById("finalScore").textContent=score;
+
+  const attempted = completed ? questions.length : Math.min(idx + 1, questions.length);
+  const accuracy = attempted > 0 ? Math.round((correctCount / attempted) * 100) : 0;
+
+  document.getElementById("finalCorrect").textContent=`${correctCount}/${attempted}`;
+  document.getElementById("finalAccuracy").textContent=`${accuracy}%`;
+
+  let msg="";
+  if(accuracy>=90) msg="🏆 Computer Basics Pro!";
+  else if(accuracy>=80) msg="🔥 Excellent work!";
+  else if(accuracy>=70) msg="👍 Solid understanding!";
+  else msg="💡 Keep practicing Input, Processing, Storage, and Output.";
+  document.getElementById("finalMessage").textContent=msg;
+}
+</script>
+</body>
+</html>
